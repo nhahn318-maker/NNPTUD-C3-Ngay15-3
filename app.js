@@ -7,6 +7,7 @@ let mongoose = require('mongoose')
 
 var indexRouter = require('./routes/index');
 var usersRouter = require('./routes/users');
+var rolesRouter = require('./routes/roles');
 
 var app = express();
 
@@ -22,15 +23,23 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 app.use('/', indexRouter);
 app.use('/users', usersRouter);
+app.use('/roles', rolesRouter);
 app.use('/api/v1/products', require('./routes/products'));
 app.use('/api/v1/categories', require('./routes/categories'));
 
-mongoose.connect('mongodb+srv://nhtony318:0977192425Nhan@nhtony318.pslqom9.mongodb.net/NNPTUD-C3');
+mongoose.connect('mongodb://127.0.0.1:27017/NNPTUD-C3', {
+  family: 4
+}).then(() => console.log("Mongoose connect promise resolved (Local)"))
+  .catch(err => console.error("Mongoose connection failed:", err));
+
 mongoose.connection.on('connected', () => {
-  console.log("connected");
+  console.log("mongoose connection connected");
 })
 mongoose.connection.on('disconnected', () => {
-  console.log("disconnected");
+  console.log("mongoose connection disconnected");
+})
+mongoose.connection.on('error', (err) => {
+  console.error("mongoose connection error:", err);
 })
 
 

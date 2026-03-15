@@ -1,9 +1,94 @@
 var express = require('express');
 var router = express.Router();
+let userModel = require('../schemas/user');
 
-/* GET users listing. */
-router.get('/', function(req, res, next) {
-  res.send('respond with a resource');
+router.get('/', async function (req, res, next) {
+  try {
+    let result = await userModel.find({ isDeleted: false }).populate('role');
+    res.send(result);
+  } catch (error) {
+    res.status(404).send({ message: error.message });
+  }
+});
+
+router.get('/:id', async function (req, res, next) {
+  try {
+    let id = req.params.id;
+    let result = await userModel.findOne({ isDeleted: false, _id: id }).populate('role');
+    if (result) {
+      res.send(result);
+    } else {
+      res.status(404).send({ message: "ID NOT FOUND" });
+    }
+  } catch (error) {
+    res.status(404).send({ message: error.message });
+  }
+});
+
+router.post('/', async function (req, res, next) {
+  try {
+    let newUser = new userModel(req.body);
+    await newUser.save();
+    res.send(newUser);
+  } catch (error) {
+    res.status(400).send({ message: error.message });
+  }
+});
+
+router.put('/:id', async function (req, res, next) {
+  try {
+    let id = req.params.id;
+    let updatedItem = await userModel.findByIdAndUpdate(id, req.body, { new: true });
+    res.send(updatedItem);
+  } catch (error) {
+    res.status(404).send({ message: error.message });
+  }
+});
+
+router.delete('/:id', async function (req, res, next) {
+  try {
+    let id = req.params.id;
+    let updatedItem = await userModel.findByIdAndUpdate(id, { isDeleted: true }, { new: true });
+    res.send(updatedItem);
+  } catch (error) {
+    res.status(404).send({ message: error.message });
+  }
+});
+
+router.post('/enable', async function (req, res, next) {
+  try {
+    let { email, username } = req.body;
+    let updatedUser = await userModel.findOneAndUpdate(
+      { email: email, username: username },
+      { status: true },
+      { new: true }
+    );
+    if (updatedUser) {
+      res.send({ message: "User enabled successfully", user: updatedUser });
+    } else {
+      res.status(404).send({ message: "User not found with matching email and username" });
+    }
+  } catch (error) {
+    res.status(400).send({ message: error.message });
+  }
+});
+
+router.post('/disable', async function (req, res, next) {
+  try {
+    let { email, username } = req.body;
+    let updatedUser = await userModel.findOneAndUpdate(
+      { email: email, username: username },
+      { status: false },
+      { new: true }
+    );
+    if (updatedUser) {
+      res.send({ message: "User disabled successfully", user: updatedUser });
+    } else {
+      res.status(404).send({ message: "User not found with matching email and username" });
+    }
+  } catch (error) {
+    res.status(400).send({ message: error.message });
+  }
 });
 
 module.exports = router;
